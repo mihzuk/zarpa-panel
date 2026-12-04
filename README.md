@@ -1,7 +1,71 @@
 # Zarpa Panel
 
-Panel de configuración de bots de AltAmino basado en Zarpa. La primera versión permite al staff
-configurar y probar mensajes de bienvenida desde el propio chat.
+Panel de configuración de bots de AltAmino basado en [Zarpa](https://github.com/mihzuk/zarpa).
+Permite al staff configurar funciones acotadas desde el chat, sin editar código ni exponer llamadas
+arbitrarias a la API.
 
-El proyecto está en desarrollo. Consulta las instrucciones de configuración antes de usarlo con una
-cuenta de AltAmino.
+La primera versión configura mensajes de bienvenida cuando alguien entra a un chat grupal. Cada
+comunidad guarda sus propios ajustes en SQLite.
+
+## Requisitos
+
+- Python 3.11 o más nuevo.
+- Una cuenta de AltAmino dedicada al bot, con acceso a los chats donde se usará.
+- El Device ID fijo de esa cuenta.
+
+## Instalar y arrancar
+
+```powershell
+py -3.13 -m venv .venv
+Copy-Item .env.example .env
+.\.venv\Scripts\python.exe -m pip install -e . -r requirements-dev.txt
+```
+
+Completa `PANEL_EMAIL`, `PANEL_PASSWORD` y `PANEL_DEVICE_ID` en `.env`. Mantén el mismo Device ID
+entre reinicios. Comprueba los campos sin iniciar sesión y arranca el panel:
+
+```powershell
+.\.venv\Scripts\python.exe -m zarpa_panel --check-config
+.\.venv\Scripts\python.exe -m zarpa_panel
+```
+
+El panel no acepta contraseñas ni tokens dentro de Amino. Las credenciales solo se configuran en el
+entorno donde se ejecuta.
+
+## Comandos en Amino
+
+Los comandos se usan en un chat grupal de la comunidad y solo los puede ejecutar su staff:
+
+| Comando | Acción |
+|---|---|
+| `!panel bienvenida ver` | Muestra el estado y el texto configurado. |
+| `!panel bienvenida activar` | Activa la bienvenida en esa comunidad. |
+| `!panel bienvenida apagar` | La desactiva sin borrar el texto. |
+| `!panel bienvenida texto <mensaje>` | Guarda el texto de bienvenida. |
+| `!panel bienvenida probar` | Envía una vista previa al chat actual. |
+
+El texto acepta `{usuario}` y `{id_usuario}`. La vista previa no cambia el estado de activación.
+
+## Docker
+
+```powershell
+Copy-Item .env.example .env
+docker compose up -d --build
+docker compose logs -f
+```
+
+Compose conserva la base de datos en un volumen persistente. La imagen se ejecuta como usuario sin privilegios.
+Para publicar imágenes se usa una versión de GitHub; no se configura despliegue a un servidor.
+
+## Desarrollo
+
+```powershell
+.\.venv\Scripts\python.exe -m unittest discover -s tests -t . -v
+.\.venv\Scripts\python.exe -m ruff check .
+.\.venv\Scripts\python.exe -m mypy
+.\.venv\Scripts\python.exe -m coverage run -m unittest discover -s tests -t .
+.\.venv\Scripts\python.exe -m coverage report
+```
+
+Consulta [CONTRIBUTING.md](CONTRIBUTING.md) para el flujo de cambios y [SECURITY.md](SECURITY.md)
+para reportar problemas de seguridad.

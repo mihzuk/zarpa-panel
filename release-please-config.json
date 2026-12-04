@@ -1,0 +1,53 @@
+{
+  "$schema": "https://raw.githubusercontent.com/googleapis/release-please/main/schemas/config.json",
+  "include-v-in-tag": true,
+  "include-component-in-tag": false,
+  "pull-request-header": "Próxima versión de Zarpa Panel. Al fusionar este pull request se publica la versión.",
+  "pull-request-footer": "Historial completo en [CHANGELOG.md](https://github.com/mihzuk/zarpa-panel/blob/main/CHANGELOG.md).",
+  "packages": {
+    ".": {
+      "release-type": "python",
+      "package-name": "zarpa-panel",
+      "changelog-path": "CHANGELOG.md",
+      "pull-request-title-pattern": "chore: versión ${version}",
+      "changelog-sections": [
+        {
+          "type": "feat",
+          "section": "Novedades"
+        },
+        {
+          "type": "fix",
+          "section": "Arreglos"
+        },
+        {
+          "type": "docs",
+          "section": "Documentación"
+        },
+        {
+          "type": "perf",
+          "section": "Rendimiento"
+        },
+        {
+          "type": "refactor",
+          "section": "Mantenimiento interno",
+          "hidden": true
+        },
+        {
+          "type": "test",
+          "section": "Pruebas",
+          "hidden": true
+        },
+        {
+          "type": "ci",
+          "section": "Automatización",
+          "hidden": true
+        },
+        {
+          "type": "chore",
+          "section": "Mantenimiento",
+          "hidden": true
+        }
+      ]
+    }
+  }
+}

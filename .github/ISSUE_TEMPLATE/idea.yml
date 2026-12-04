@@ -1,0 +1,19 @@
+name: Proponer una mejora
+description: Sugiere una función acotada para el panel.
+title: "[Mejora]: "
+labels: ["mejora"]
+body:
+  - type: textarea
+    id: necesidad
+    attributes:
+      label: Qué necesidad resuelve
+      description: Explica quién la necesita y en qué situación.
+    validations:
+      required: true
+  - type: textarea
+    id: propuesta
+    attributes:
+      label: Cómo debería funcionar
+      description: Describe el comportamiento esperado desde Amino.
+    validations:
+      required: true
