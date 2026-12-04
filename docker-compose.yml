@@ -1,0 +1,11 @@
+services:
+  panel:
+    image: ghcr.io/mihzuk/zarpa-panel:latest
+    build: .
+    env_file: .env
+    volumes:
+      - datos-panel:/app/datos
+    restart: unless-stopped
+
+volumes:
+  datos-panel:
