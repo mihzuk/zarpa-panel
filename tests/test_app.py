@@ -34,7 +34,19 @@ class ClienteFalso:
         return registrar
 
 
-class PruebasRegistroEventos(unittest.TestCase):
+class ManejadorPanelFalso:
+    def __init__(self) -> None:
+        self.comandos: list[Any] = []
+        self.bienvenidas: list[Any] = []
+
+    async def manejar_comando(self, event: Any) -> None:
+        self.comandos.append(event)
+
+    async def dar_bienvenida(self, event: Any) -> None:
+        self.bienvenidas.append(event)
+
+
+class PruebasRegistroEventos(unittest.IsolatedAsyncioTestCase):
     def test_registra_comando_y_evento_de_entrada(self) -> None:
         with tempfile.TemporaryDirectory() as temporal:
             repositorio = Repositorio(Path(temporal) / "panel.sqlite3")
@@ -43,3 +55,15 @@ class PruebasRegistroEventos(unittest.TestCase):
 
         self.assertIn("!panel", cliente.comandos)
         self.assertIn(wsEvent.on_group_member_join, cliente.eventos)
+
+    async def test_despacha_comando_y_evento_de_entrada_al_panel(self) -> None:
+        cliente = ClienteFalso()
+        panel = ManejadorPanelFalso()
+        registrar_eventos(cliente, panel)
+        evento = object()
+
+        await cliente.comandos["!panel"](evento)
+        await cliente.eventos[wsEvent.on_group_member_join](evento)
+
+        self.assertEqual(panel.comandos, [evento])
+        self.assertEqual(panel.bienvenidas, [evento])

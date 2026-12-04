@@ -17,6 +17,8 @@ class SubClienteFalso:
         self.perfiles_consultados: list[str] = []
         self.chats_consultados: list[str] = []
         self.error_prueba: Exception | None = None
+        self.perfil = SimpleNamespace(nickname="Luna")
+        self.chat = SimpleNamespace(title="Chat de pruebas", membersCount=8)
 
     async def send_message(self, chat_id: str, contenido: str) -> None:
         self.mensajes.append((chat_id, contenido))
@@ -25,13 +27,13 @@ class SubClienteFalso:
         self.perfiles_consultados.append(user_id)
         if self.error_prueba is not None:
             raise self.error_prueba
-        return SimpleNamespace(nickname="Luna")
+        return self.perfil
 
     async def get_chat(self, chat_id: str) -> Any:
         self.chats_consultados.append(chat_id)
         if self.error_prueba is not None:
             raise self.error_prueba
-        return SimpleNamespace(title="Chat de pruebas", membersCount=8)
+        return self.chat
 
 
 def crear_evento(
@@ -84,6 +86,20 @@ class PruebasPanel(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(
             event.sub_client.mensajes[-1][1],
             "Prueba del chat correcta: Chat de pruebas (8 miembros).",
+        )
+
+    async def test_pruebas_muestran_respaldo_si_la_api_no_devuelve_datos(self) -> None:
+        event = crear_evento(contenido="prueba perfil")
+        event.sub_client.perfil = SimpleNamespace(nickname=None)
+        await self.panel.manejar_comando(event)
+        self.assertEqual(event.sub_client.mensajes[-1][1], "Prueba de perfil correcta: sin nombre.")
+
+        event.message.content = "prueba chat"
+        event.sub_client.chat = SimpleNamespace(title=None, membersCount=None)
+        await self.panel.manejar_comando(event)
+        self.assertEqual(
+            event.sub_client.mensajes[-1][1],
+            "Prueba del chat correcta: sin título (cantidad de miembros desconocida).",
         )
 
     async def test_pruebas_desconocidas_o_incompletas_muestran_ayuda(self) -> None:
@@ -155,6 +171,10 @@ class PruebasPanel(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(event.sub_client.mensajes[-1][1], textos.TEXTO_VACIO)
 
         event.message.content = "otra opcion"
+        await self.panel.manejar_comando(event)
+        self.assertEqual(event.sub_client.mensajes[-1][1], textos.AYUDA)
+
+        event.message.content = "bienvenida desconocida"
         await self.panel.manejar_comando(event)
         self.assertEqual(event.sub_client.mensajes[-1][1], textos.AYUDA)
 

@@ -102,7 +102,11 @@ class Panel:
             if prueba == "chat":
                 chat = await event.sub_client.get_chat(str(event.message.chatId))
                 titulo = chat.title or "sin título"
-                miembros = chat.membersCount if chat.membersCount is not None else "desconocido"
+                miembros = (
+                    f"{chat.membersCount} miembros"
+                    if chat.membersCount is not None
+                    else "cantidad de miembros desconocida"
+                )
                 return textos.PRUEBA_CHAT_OK.format(titulo=titulo, miembros=miembros)
         except (exceptions.AminoError, exceptions.LibraryError) as error:
             return textos.PRUEBA_FALLIDA.format(prueba=prueba, error=type(error).__name__)

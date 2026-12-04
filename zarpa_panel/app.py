@@ -5,9 +5,13 @@ from typing import Any, Protocol, TypeVar
 
 from zarpa.objects.args import wsEvent
 
-from zarpa_panel.panel import Panel
-
 F = TypeVar("F", bound=Callable[..., Any])
+
+
+class ManejadorPanel(Protocol):
+    async def manejar_comando(self, event: Any) -> None: ...
+
+    async def dar_bienvenida(self, event: Any) -> None: ...
 
 
 class ClienteEventos(Protocol):
@@ -16,7 +20,7 @@ class ClienteEventos(Protocol):
     def event(self, tipo: str | int) -> Callable[[F], F]: ...
 
 
-def registrar_eventos(cliente: ClienteEventos, panel: Panel) -> None:
+def registrar_eventos(cliente: ClienteEventos, panel: ManejadorPanel) -> None:
     @cliente.command(["!panel"])
     async def comando_panel(event: Any) -> None:
         await panel.manejar_comando(event)

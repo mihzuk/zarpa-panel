@@ -26,8 +26,9 @@ Ejecuta las comprobaciones pertinentes:
 .\.venv\Scripts\pip-audit.exe -r requirements.txt
 ```
 
-Las pruebas deben ejecutarse sin conectarse a AltAmino. Añade pruebas enfocadas para cada
-comportamiento nuevo y mantén una cobertura mínima del 90 %.
+Las pruebas deben ejecutarse sin conectarse a AltAmino. Para el arranque y el registro de eventos,
+usa dobles del cliente y verifica que cada evento se delegue al panel sin abrir sockets reales.
+Añade pruebas enfocadas para cada comportamiento nuevo y mantén una cobertura mínima del 90 %.
 
 ## Actualizar dependencias
 

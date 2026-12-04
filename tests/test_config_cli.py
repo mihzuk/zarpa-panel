@@ -4,10 +4,12 @@ import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from io import StringIO
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
 
-from zarpa_panel.cli import main
+from zarpa_panel.cli import arrancar, main
 from zarpa_panel.config import Configuracion, cargar_env
+from zarpa_panel.panel import Panel
 
 
 class PruebasConfiguracion(unittest.TestCase):
@@ -74,6 +76,35 @@ class PruebasCLI(unittest.TestCase):
         ):
             main([])
         arrancar.assert_awaited_once_with(config)
+
+
+class PruebasArranque(unittest.IsolatedAsyncioTestCase):
+    async def test_arranca_cliente_y_conecta_dependencias_sin_red(self) -> None:
+        config = Configuracion("bot@ejemplo.com", "clave", "device-fijo", Path("tmp.db"))
+        cliente = SimpleNamespace(
+            me=None,
+            login=AsyncMock(),
+            socket_wait=AsyncMock(),
+        )
+
+        with (
+            patch("zarpa_panel.cli.AsyncClient", return_value=cliente) as construir_cliente,
+            patch("zarpa_panel.cli.Repositorio") as construir_repositorio,
+            patch("zarpa_panel.cli.registrar_eventos") as registrar,
+        ):
+            await arrancar(config)
+
+        construir_cliente.assert_called_once_with(deviceId="device-fijo")
+        construir_repositorio.assert_called_once_with(config.ruta_db)
+        registrar.assert_called_once()
+        cliente_registrado, panel = registrar.call_args.args
+        self.assertIs(cliente_registrado, cliente)
+        self.assertIsInstance(panel, Panel)
+        self.assertIsNone(panel.id_del_bot())
+        cliente.me = SimpleNamespace(auid="bot-1")
+        self.assertEqual(panel.id_del_bot(), "bot-1")
+        cliente.login.assert_awaited_once_with(config.correo, config.clave)
+        cliente.socket_wait.assert_awaited_once()
 
 
 if __name__ == "__main__":
