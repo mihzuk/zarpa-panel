@@ -1,11 +1,12 @@
 # Zarpa Panel
 
 Panel de configuración de bots de AltAmino basado en [Zarpa](https://github.com/mihzuk/zarpa).
-Permite al staff configurar funciones acotadas desde el chat, sin editar código ni exponer llamadas
-arbitrarias a la API.
+Permite al staff configurar funciones acotadas desde el chat y probar lecturas permitidas de Zarpa,
+sin editar código ni exponer llamadas arbitrarias a la API.
 
 La primera versión configura mensajes de bienvenida cuando alguien entra a un chat grupal. Cada
-comunidad guarda sus propios ajustes en SQLite.
+comunidad guarda sus propios ajustes en SQLite. El staff también puede comprobar desde Amino que
+Zarpa lee su perfil y el chat actual.
 
 ## Requisitos
 
@@ -43,8 +44,12 @@ Los comandos se usan en un chat grupal de la comunidad y solo los puede ejecutar
 | `!panel bienvenida apagar` | La desactiva sin borrar el texto. |
 | `!panel bienvenida texto <mensaje>` | Guarda el texto de bienvenida. |
 | `!panel bienvenida probar` | Envía una vista previa al chat actual. |
+| `!panel prueba perfil` | Lee el perfil del staff que ejecuta la prueba. |
+| `!panel prueba chat` | Lee el chat actual y su cantidad de miembros. |
 
 El texto acepta `{usuario}` y `{id_usuario}`. La vista previa no cambia el estado de activación.
+Las pruebas son de solo lectura, solo para staff y están limitadas al perfil del ejecutor y al chat
+actual; no aceptan IDs ni llamadas arbitrarias.
 
 ## Docker
 

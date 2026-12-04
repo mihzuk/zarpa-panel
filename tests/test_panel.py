@@ -4,6 +4,8 @@ from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
 
+from zarpa import exceptions
+
 from zarpa_panel import textos
 from zarpa_panel.panel import Panel, es_staff
 from zarpa_panel.repositorio import Bienvenida, Repositorio
@@ -12,9 +14,24 @@ from zarpa_panel.repositorio import Bienvenida, Repositorio
 class SubClienteFalso:
     def __init__(self) -> None:
         self.mensajes: list[tuple[str, str]] = []
+        self.perfiles_consultados: list[str] = []
+        self.chats_consultados: list[str] = []
+        self.error_prueba: Exception | None = None
 
     async def send_message(self, chat_id: str, contenido: str) -> None:
         self.mensajes.append((chat_id, contenido))
+
+    async def get_user_info(self, user_id: str) -> Any:
+        self.perfiles_consultados.append(user_id)
+        if self.error_prueba is not None:
+            raise self.error_prueba
+        return SimpleNamespace(nickname="Luna")
+
+    async def get_chat(self, chat_id: str) -> Any:
+        self.chats_consultados.append(chat_id)
+        if self.error_prueba is not None:
+            raise self.error_prueba
+        return SimpleNamespace(title="Chat de pruebas", membersCount=8)
 
 
 def crear_evento(
@@ -46,6 +63,53 @@ class PruebasPanel(unittest.IsolatedAsyncioTestCase):
         for rol in roles_invalidos:
             with self.subTest(rol=rol):
                 self.assertFalse(es_staff(SimpleNamespace(role=rol)))
+
+    async def test_staff_puede_probar_su_perfil_sin_aceptar_ids(self) -> None:
+        event = crear_evento(contenido="prueba perfil")
+        await self.panel.manejar_comando(event)
+        self.assertEqual(event.sub_client.perfiles_consultados, ["usuario-1"])
+        self.assertEqual(event.sub_client.chats_consultados, [])
+        self.assertEqual(event.sub_client.mensajes[-1][1], "Prueba de perfil correcta: Luna.")
+
+        event.message.content = "prueba perfil otro-usuario"
+        await self.panel.manejar_comando(event)
+        self.assertEqual(event.sub_client.perfiles_consultados, ["usuario-1"])
+        self.assertEqual(event.sub_client.mensajes[-1][1], textos.PRUEBAS_AYUDA)
+
+    async def test_staff_puede_probar_solo_el_chat_actual(self) -> None:
+        event = crear_evento(contenido="prueba chat", chat_id="chat-actual")
+        await self.panel.manejar_comando(event)
+        self.assertEqual(event.sub_client.chats_consultados, ["chat-actual"])
+        self.assertEqual(event.sub_client.perfiles_consultados, [])
+        self.assertEqual(
+            event.sub_client.mensajes[-1][1],
+            "Prueba del chat correcta: Chat de pruebas (8 miembros).",
+        )
+
+    async def test_pruebas_desconocidas_o_incompletas_muestran_ayuda(self) -> None:
+        for contenido in ("prueba", "prueba borrar"):
+            with self.subTest(contenido=contenido):
+                event = crear_evento(contenido=contenido)
+                await self.panel.manejar_comando(event)
+                self.assertEqual(event.sub_client.mensajes[-1][1], textos.PRUEBAS_AYUDA)
+                self.assertEqual(event.sub_client.perfiles_consultados, [])
+                self.assertEqual(event.sub_client.chats_consultados, [])
+
+    async def test_no_staff_no_puede_ejecutar_pruebas_de_lectura(self) -> None:
+        event = crear_evento(rol=0, contenido="prueba perfil")
+        await self.panel.manejar_comando(event)
+        self.assertEqual(event.sub_client.mensajes[-1][1], textos.SOLO_STAFF)
+        self.assertEqual(event.sub_client.perfiles_consultados, [])
+        self.assertEqual(event.sub_client.chats_consultados, [])
+
+    async def test_error_de_zarpa_se_informa_sin_ocultar_la_prueba_fallida(self) -> None:
+        event = crear_evento(contenido="prueba perfil")
+        event.sub_client.error_prueba = exceptions.ConnectionFailed("sin conexión")
+        await self.panel.manejar_comando(event)
+        self.assertEqual(
+            event.sub_client.mensajes[-1][1],
+            "Falló la prueba de perfil: ConnectionFailed.",
+        )
 
     def test_configuracion_por_comunidad_persiste(self) -> None:
         inicial = self.repositorio.obtener_bienvenida("302")

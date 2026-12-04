@@ -3,6 +3,8 @@
 from collections.abc import Callable
 from typing import Any
 
+from zarpa import exceptions
+
 from zarpa_panel import textos
 from zarpa_panel.repositorio import Bienvenida, Repositorio
 
@@ -73,14 +75,38 @@ class Panel:
         if not es_staff(autor):
             respuesta = textos.SOLO_STAFF
         else:
-            respuesta = procesar_comando(
-                self.repositorio,
-                str(event.comId),
-                str(event.message.content or ""),
-                str(autor.nickname or "amigo"),
-                str(autor.userId),
-            )
+            contenido = str(event.message.content or "")
+            partes = contenido.strip().split(maxsplit=1)
+            if partes and partes[0].lower() == "prueba":
+                respuesta = await self._probar(event, partes[1] if len(partes) > 1 else "")
+            else:
+                respuesta = procesar_comando(
+                    self.repositorio,
+                    str(event.comId),
+                    contenido,
+                    str(autor.nickname or "amigo"),
+                    str(autor.userId),
+                )
         await event.sub_client.send_message(event.message.chatId, respuesta)
+
+    async def _probar(self, event: Any, argumento: str) -> str:
+        partes = argumento.split()
+        if len(partes) != 1:
+            return textos.PRUEBAS_AYUDA
+
+        prueba = partes[0].lower()
+        try:
+            if prueba == "perfil":
+                perfil = await event.sub_client.get_user_info(str(event.message.author.userId))
+                return textos.PRUEBA_PERFIL_OK.format(nombre=perfil.nickname or "sin nombre")
+            if prueba == "chat":
+                chat = await event.sub_client.get_chat(str(event.message.chatId))
+                titulo = chat.title or "sin título"
+                miembros = chat.membersCount if chat.membersCount is not None else "desconocido"
+                return textos.PRUEBA_CHAT_OK.format(titulo=titulo, miembros=miembros)
+        except (exceptions.AminoError, exceptions.LibraryError) as error:
+            return textos.PRUEBA_FALLIDA.format(prueba=prueba, error=type(error).__name__)
+        return textos.PRUEBAS_AYUDA
 
     async def dar_bienvenida(self, event: Any) -> None:
         autor = event.message.author
