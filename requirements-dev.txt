@@ -1753,9 +1753,9 @@ yarl==1.25.1 \
     # via
     #   -r requirements.txt
     #   aiohttp
-zarpa==0.15.1 \
-    --hash=sha256:4860c49fd0cd9a0c97306857ca2d8f348cc239e8b4d7cccb3c51c56d6451cd77 \
-    --hash=sha256:6a1b815bc113ea92a2787b1bfa2f485ce2a63da0a2a7ae5e127b9cd4e21b84ce
+zarpa==0.16.0 \
+    --hash=sha256:a212768e91b6014fb7ea5bdc1ee06f5e8bb7f61f602dcfa09e1f553e36bf2166 \
+    --hash=sha256:f651e32cad7c91b70794b274a8917e44418b47c43223cf70bdb858d214343fce
     # via -r requirements.txt
 
 # The following packages are considered to be unsafe in a requirements file:

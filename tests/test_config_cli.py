@@ -85,6 +85,7 @@ class PruebasArranque(unittest.IsolatedAsyncioTestCase):
             me=None,
             login=AsyncMock(),
             socket_wait=AsyncMock(),
+            close=AsyncMock(),
         )
 
         with (
@@ -105,6 +106,25 @@ class PruebasArranque(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(panel.id_del_bot(), "bot-1")
         cliente.login.assert_awaited_once_with(config.correo, config.clave)
         cliente.socket_wait.assert_awaited_once()
+        cliente.close.assert_awaited_once()
+
+    async def test_cierra_el_cliente_aunque_falle_el_inicio_de_sesion(self) -> None:
+        config = Configuracion("bot@ejemplo.com", "clave", None, Path("tmp.db"))
+        cliente = SimpleNamespace(
+            me=None,
+            login=AsyncMock(side_effect=RuntimeError("sin red")),
+            socket_wait=AsyncMock(),
+            close=AsyncMock(),
+        )
+        with (
+            patch("zarpa_panel.cli.AsyncClient", return_value=cliente),
+            patch("zarpa_panel.cli.Repositorio"),
+            patch("zarpa_panel.cli.registrar_eventos"),
+            self.assertRaises(RuntimeError),
+        ):
+            await arrancar(config)
+        cliente.close.assert_awaited_once()
+        cliente.socket_wait.assert_not_awaited()
 
 
 if __name__ == "__main__":
