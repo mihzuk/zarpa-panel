@@ -2,6 +2,7 @@
 
 import argparse
 import asyncio
+import logging
 import sys
 
 from zarpa import AsyncClient
@@ -11,6 +12,8 @@ from zarpa_panel.config import Configuracion
 from zarpa_panel.panel import Panel
 from zarpa_panel.repositorio import Repositorio
 
+log = logging.getLogger("zarpa_panel")
+
 
 async def arrancar(configuracion: Configuracion) -> None:
     cliente = AsyncClient(deviceId=configuracion.device_id)
@@ -18,6 +21,7 @@ async def arrancar(configuracion: Configuracion) -> None:
     panel = Panel(repositorio, lambda: cliente.me.auid if cliente.me else None)
     registrar_eventos(cliente, panel)
     await cliente.login(configuracion.correo, configuracion.clave)
+    log.info("Sesión iniciada; esperando comandos y entradas a los chats.")
     await cliente.socket_wait()
 
 
@@ -37,4 +41,5 @@ def main(argv: list[str] | None = None) -> None:
     if argumentos.check_config:
         print("Configuración válida. No se inició sesión.")
         return
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
     asyncio.run(arrancar(configuracion))
