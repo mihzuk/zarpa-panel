@@ -48,6 +48,9 @@ Los comandos se usan en un chat grupal de la comunidad y solo los puede ejecutar
 | `!panel prueba chat` | Lee el chat actual y su cantidad de miembros. |
 
 El texto acepta `{usuario}` y `{id_usuario}`. La vista previa no cambia el estado de activación.
+El texto admite hasta 1000 caracteres. Si entran varias personas al mismo chat en pocos segundos,
+el panel las saluda en un solo mensaje (`{usuario}` pasa a ser «Ana, Leo y Sol»), para no llenar
+el chat durante una oleada de cuentas.
 Las pruebas son de solo lectura, solo para staff y están limitadas al perfil del ejecutor y al chat
 actual; no aceptan IDs ni llamadas arbitrarias.
 

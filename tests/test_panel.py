@@ -7,7 +7,7 @@ from typing import Any
 from zarpa import exceptions
 
 from zarpa_panel import textos
-from zarpa_panel.panel import Panel, es_staff
+from zarpa_panel.panel import MAX_NOMBRES, MAX_PLANTILLA, Panel, es_staff, unir_nombres
 from zarpa_panel.repositorio import Bienvenida, Repositorio
 
 
@@ -55,7 +55,7 @@ class PruebasPanel(unittest.IsolatedAsyncioTestCase):
         temporal = tempfile.TemporaryDirectory()
         self.addCleanup(temporal.cleanup)
         self.repositorio = Repositorio(Path(temporal.name) / "panel.sqlite3")
-        self.panel = Panel(self.repositorio, lambda: "bot-1")
+        self.panel = Panel(self.repositorio, lambda: "bot-1", espera_agrupar=0)
 
     def test_roles_staff_y_roles_invalidos(self) -> None:
         for rol in (100, 101, 102, "100"):
@@ -71,7 +71,7 @@ class PruebasPanel(unittest.IsolatedAsyncioTestCase):
         await self.panel.manejar_comando(event)
         self.assertEqual(event.sub_client.perfiles_consultados, ["usuario-1"])
         self.assertEqual(event.sub_client.chats_consultados, [])
-        self.assertEqual(event.sub_client.mensajes[-1][1], "Prueba de perfil correcta: Luna.")
+        self.assertEqual(event.sub_client.mensajes[-1][1], "[C]Prueba de perfil correcta: Luna.")
 
         event.message.content = "prueba perfil otro-usuario"
         await self.panel.manejar_comando(event)
@@ -85,21 +85,21 @@ class PruebasPanel(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(event.sub_client.perfiles_consultados, [])
         self.assertEqual(
             event.sub_client.mensajes[-1][1],
-            "Prueba del chat correcta: Chat de pruebas (8 miembros).",
+            "[C]Prueba del chat correcta: Chat de pruebas (8 miembros).",
         )
 
     async def test_pruebas_muestran_respaldo_si_la_api_no_devuelve_datos(self) -> None:
         event = crear_evento(contenido="prueba perfil")
         event.sub_client.perfil = SimpleNamespace(nickname=None)
         await self.panel.manejar_comando(event)
-        self.assertEqual(event.sub_client.mensajes[-1][1], "Prueba de perfil correcta: sin nombre.")
+        self.assertEqual(event.sub_client.mensajes[-1][1], "[C]Prueba de perfil correcta: sin nombre.")
 
         event.message.content = "prueba chat"
         event.sub_client.chat = SimpleNamespace(title=None, membersCount=None)
         await self.panel.manejar_comando(event)
         self.assertEqual(
             event.sub_client.mensajes[-1][1],
-            "Prueba del chat correcta: sin título (cantidad de miembros desconocida).",
+            "[C]Prueba del chat correcta: sin título (cantidad de miembros desconocida).",
         )
 
     async def test_pruebas_desconocidas_o_incompletas_muestran_ayuda(self) -> None:
@@ -124,7 +124,7 @@ class PruebasPanel(unittest.IsolatedAsyncioTestCase):
         await self.panel.manejar_comando(event)
         self.assertEqual(
             event.sub_client.mensajes[-1][1],
-            "Falló la prueba de perfil: ConnectionFailed.",
+            "[CI]Falló la prueba de perfil: ConnectionFailed.",
         )
 
     def test_configuracion_por_comunidad_persiste(self) -> None:
@@ -193,20 +193,24 @@ class PruebasPanel(unittest.IsolatedAsyncioTestCase):
         self.repositorio.guardar_bienvenida("302", Bienvenida(True, "¡Hola, {usuario}!"))
         event = crear_evento(contenido=None)
         await self.panel.dar_bienvenida(event)
+        await self.panel.esperar_bienvenidas()
         self.assertEqual(event.sub_client.mensajes, [("chat-1", "¡Hola, Luna!")])
 
         otra_comunidad = crear_evento(com_id=150, contenido=None)
         await self.panel.dar_bienvenida(otra_comunidad)
+        await self.panel.esperar_bienvenidas()
         self.assertEqual(otra_comunidad.sub_client.mensajes, [])
 
     async def test_bienvenida_desactivada_y_eventos_del_bot_no_envian(self) -> None:
         event = crear_evento(contenido=None)
         await self.panel.dar_bienvenida(event)
+        await self.panel.esperar_bienvenidas()
         self.assertEqual(event.sub_client.mensajes, [])
 
         evento_bot = crear_evento(user_id="bot-1", contenido="bienvenida activar")
         await self.panel.manejar_comando(evento_bot)
         await self.panel.dar_bienvenida(evento_bot)
+        await self.panel.esperar_bienvenidas()
         self.assertEqual(evento_bot.sub_client.mensajes, [])
         self.assertFalse(self.repositorio.obtener_bienvenida("302").activa)
 
@@ -217,6 +221,77 @@ class PruebasPanel(unittest.IsolatedAsyncioTestCase):
         await self.panel.manejar_comando(event)
         self.assertEqual(event.sub_client.mensajes[-1][1], f"{textos.PREVIA}\nHola Luna")
         self.assertFalse(self.repositorio.obtener_bienvenida("302").activa)
+
+    async def test_ver_ensena_estado_y_mensaje(self) -> None:
+        self.repositorio.guardar_bienvenida("302", Bienvenida(True, "Hola {usuario}"))
+        event = crear_evento(contenido="bienvenida ver")
+        await self.panel.manejar_comando(event)
+        self.assertEqual(
+            event.sub_client.mensajes[-1][1],
+            f"{textos.ESTADO_ACTIVA}\n{textos.MENSAJE_ACTUAL}\nHola {{usuario}}",
+        )
+
+    async def test_texto_demasiado_largo_no_se_guarda(self) -> None:
+        event = crear_evento(contenido="bienvenida texto " + "a" * (MAX_PLANTILLA + 1))
+        await self.panel.manejar_comando(event)
+        self.assertEqual(
+            event.sub_client.mensajes[-1][1],
+            textos.TEXTO_LARGO.format(maximo=MAX_PLANTILLA),
+        )
+        self.assertEqual(self.repositorio.obtener_bienvenida("302").plantilla, textos.PLANTILLA_INICIAL)
+
+    def test_unir_nombres(self) -> None:
+        self.assertEqual(unir_nombres(["Ana"]), "Ana")
+        self.assertEqual(unir_nombres(["Ana", "Leo"]), "Ana y Leo")
+        self.assertEqual(unir_nombres(["Ana", "Leo", "Sol"]), "Ana, Leo y Sol")
+        muchos = [f"n{numero}" for numero in range(MAX_NOMBRES + 3)]
+        self.assertTrue(unir_nombres(muchos).endswith("n9 y 3 más"))
+
+    async def test_quienes_entran_a_la_vez_reciben_un_solo_mensaje(self) -> None:
+        self.repositorio.guardar_bienvenida("302", Bienvenida(True, "¡Hola, {usuario}! ({id_usuario})"))
+        sub_client = SubClienteFalso()
+        for nombre in ("Ana", "Leo", "Sol"):
+            event = crear_evento(contenido=None, nombre=nombre, user_id=f"id-{nombre}")
+            event.sub_client = sub_client
+            await self.panel.dar_bienvenida(event)
+        otro_chat = crear_evento(contenido=None, chat_id="chat-2", nombre="Eva")
+        otro_chat.sub_client = sub_client
+        await self.panel.dar_bienvenida(otro_chat)
+        await self.panel.esperar_bienvenidas()
+        self.assertEqual(
+            sub_client.mensajes,
+            [
+                ("chat-1", "¡Hola, Ana, Leo y Sol! (id-Ana, id-Leo, id-Sol)"),
+                ("chat-2", "¡Hola, Eva! (usuario-1)"),
+            ],
+        )
+        # Pasada la espera, quien entra después recibe su propio mensaje.
+        event = crear_evento(contenido=None, nombre="Bea")
+        event.sub_client = sub_client
+        await self.panel.dar_bienvenida(event)
+        await self.panel.esperar_bienvenidas()
+        self.assertEqual(sub_client.mensajes[-1], ("chat-1", "¡Hola, Bea! (usuario-1)"))
+
+    async def test_si_se_apaga_durante_la_espera_no_se_envia(self) -> None:
+        self.repositorio.guardar_bienvenida("302", Bienvenida(True, "Hola"))
+        event = crear_evento(contenido=None)
+        await self.panel.dar_bienvenida(event)
+        self.repositorio.guardar_bienvenida("302", Bienvenida(False, "Hola"))
+        await self.panel.esperar_bienvenidas()
+        self.assertEqual(event.sub_client.mensajes, [])
+
+    async def test_un_fallo_al_enviar_la_bienvenida_se_registra(self) -> None:
+        self.repositorio.guardar_bienvenida("302", Bienvenida(True, "Hola"))
+        event = crear_evento(contenido=None)
+
+        async def fallar(chat_id: str, contenido: str) -> None:
+            raise exceptions.ConnectionFailed("sin conexión")
+
+        event.sub_client.send_message = fallar
+        await self.panel.dar_bienvenida(event)
+        with self.assertLogs("zarpa_panel.panel", "WARNING") as registro:
+            await self.panel.esperar_bienvenidas()
+        self.assertIn("ConnectionFailed", registro.output[0])
 
 
 if __name__ == "__main__":
