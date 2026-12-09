@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.0](https://github.com/mihzuk/zarpa-panel/compare/v0.2.0...v0.3.0) (2026-12-09)
+
+
+### Novedades
+
+* menciona a quien entra y permite una bienvenida propia por chat ([a2fe3be](https://github.com/mihzuk/zarpa-panel/commit/a2fe3be26fbbfc91594e6f6cd8c4bb47f05f8293))
+
 ## [0.2.0](https://github.com/mihzuk/zarpa-panel/compare/v0.1.0...v0.2.0) (2026-12-09)
 
 
