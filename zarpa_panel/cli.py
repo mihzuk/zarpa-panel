@@ -20,9 +20,13 @@ async def arrancar(configuracion: Configuracion) -> None:
     repositorio = Repositorio(configuracion.ruta_db)
     panel = Panel(repositorio, lambda: cliente.me.auid if cliente.me else None)
     registrar_eventos(cliente, panel)
-    await cliente.login(configuracion.correo, configuracion.clave)
-    log.info("Sesión iniciada; esperando comandos y entradas a los chats.")
-    await cliente.socket_wait()
+    try:
+        # Zarpa renueva sola la sesión si caduca y repite las lecturas si el servidor falla.
+        await cliente.login(configuracion.correo, configuracion.clave)
+        log.info("Sesión iniciada; esperando comandos y entradas a los chats.")
+        await cliente.socket_wait()
+    finally:
+        await cliente.close()
 
 
 def main(argv: list[str] | None = None) -> None:

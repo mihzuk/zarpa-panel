@@ -11,7 +11,7 @@ requires-python = ">=3.11"
 license = "MIT"
 license-files = ["LICENSE"]
 dependencies = [
-    "zarpa==0.15.1",
+    "zarpa==0.16.0",
 ]
 
 [project.scripts]
