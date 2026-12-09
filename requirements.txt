@@ -870,7 +870,7 @@ yarl==1.25.1 \
     --hash=sha256:f61964f235a43738bfac50da46fc4254943a7eea3051aeb0b6fc7c992c29fadc \
     --hash=sha256:fe01645169a2112aa1d4ebc3e4c5f029c5c8f97adfc32e5d37c993b39a994d75
     # via aiohttp
-zarpa==0.16.0 \
-    --hash=sha256:a212768e91b6014fb7ea5bdc1ee06f5e8bb7f61f602dcfa09e1f553e36bf2166 \
-    --hash=sha256:f651e32cad7c91b70794b274a8917e44418b47c43223cf70bdb858d214343fce
+zarpa==0.17.0 \
+    --hash=sha256:7243523f764153f58a4754e40ae77d98796e1c0f976d389bd27df732f2d10faa \
+    --hash=sha256:7d037f9e0973fbfdd88cefb0aa97522fddf60ff39bad39828c623846473cfeae
     # via -r requirements.in
