@@ -16,11 +16,35 @@ AYUDA = (
     "[C]!panel bienvenida apagar: dejo de darla; el texto se guarda\n"
     "[C]!panel bienvenida texto ¡Hola, {usuario}!: cambia el mensaje\n"
     "[C]!panel bienvenida probar: te la enseño aquí, sin activarla\n"
-    "[CI]{usuario} se cambia por el nombre de quien entra y {id_usuario} por su ID. "
+    "[CI]{usuario} menciona a quien entra y {id_usuario} pone su ID. "
     "Si entran varios a la vez, los saludo en un solo mensaje.\n"
+    "\n"
+    "[CU]Solo en este chat\n"
+    "[C]Añade aquí tras bienvenida para que este chat tenga la suya:\n"
+    "[C]!panel bienvenida aquí apagar: aquí no la doy\n"
+    "[C]!panel bienvenida aquí texto ¡Hola!: otro mensaje aquí\n"
+    "[C]!panel bienvenida aquí quitar: vuelve a la de la comunidad\n"
     "\n"
     "[CU]Pruebas\n"
     "[C]!panel prueba: compruebo que puedo leer AltAmino"
+)
+CHAT_SIGUE_COMUNIDAD = "[CI]Este chat usa la de la comunidad."
+CHAT_TIENE_LA_SUYA = "[CI]Este chat tiene ajustes propios."
+CHAT_ACTIVADA = (
+    "[CB]Bienvenida activada en este chat\n"
+    "[CI]Aunque la comunidad la tenga apagada."
+)
+CHAT_APAGADA = (
+    "[CB]Bienvenida apagada en este chat\n"
+    "[CI]En los demás chats sigue como esté en la comunidad."
+)
+CHAT_TEXTO_GUARDADO = (
+    "[CB]Este chat ya tiene su propio mensaje\n"
+    "[CI]Míralo con !panel bienvenida aquí probar."
+)
+CHAT_QUITADA = (
+    "[CB]Este chat vuelve a usar la bienvenida de la comunidad\n"
+    "[CI]Sus ajustes propios se borraron."
 )
 PRUEBAS_AYUDA = (
     "[CB]Pruebas de lectura\n"
