@@ -7,21 +7,33 @@ from typing import Any
 from zarpa import exceptions
 
 from zarpa_panel import textos
-from zarpa_panel.panel import MAX_NOMBRES, MAX_PLANTILLA, Panel, es_staff, unir_nombres
-from zarpa_panel.repositorio import Bienvenida, Repositorio
+from zarpa_panel.panel import (
+    MAX_NOMBRES,
+    MAX_PLANTILLA,
+    Panel,
+    es_staff,
+    mencion,
+    personalizar,
+    unir_nombres,
+)
+from zarpa_panel.repositorio import Bienvenida, BienvenidaChat, Repositorio
 
 
 class SubClienteFalso:
     def __init__(self) -> None:
         self.mensajes: list[tuple[str, str]] = []
+        self.menciones: list[list[str] | None] = []
         self.perfiles_consultados: list[str] = []
         self.chats_consultados: list[str] = []
         self.error_prueba: Exception | None = None
         self.perfil = SimpleNamespace(nickname="Luna")
         self.chat = SimpleNamespace(title="Chat de pruebas", membersCount=8)
 
-    async def send_message(self, chat_id: str, contenido: str) -> None:
+    async def send_message(
+        self, chat_id: str, contenido: str, mentionUserIds: list[str] | None = None
+    ) -> None:
         self.mensajes.append((chat_id, contenido))
+        self.menciones.append(mentionUserIds)
 
     async def get_user_info(self, user_id: str) -> Any:
         self.perfiles_consultados.append(user_id)
@@ -157,7 +169,7 @@ class PruebasPanel(unittest.IsolatedAsyncioTestCase):
         await self.panel.manejar_comando(event)
         self.assertEqual(
             event.sub_client.mensajes[-1][1],
-            f"{textos.PREVIA}\n¡Hola Luna, tu ID es usuario-1!",
+            f"{textos.PREVIA}\n¡Hola {mencion('Luna')}, tu ID es usuario-1!",
         )
         self.assertTrue(self.repositorio.obtener_bienvenida("302").activa)
 
@@ -194,7 +206,8 @@ class PruebasPanel(unittest.IsolatedAsyncioTestCase):
         event = crear_evento(contenido=None)
         await self.panel.dar_bienvenida(event)
         await self.panel.esperar_bienvenidas()
-        self.assertEqual(event.sub_client.mensajes, [("chat-1", "¡Hola, Luna!")])
+        self.assertEqual(event.sub_client.mensajes, [("chat-1", f"¡Hola, {mencion('Luna')}!")])
+        self.assertEqual(event.sub_client.menciones, [["usuario-1"]])
 
         otra_comunidad = crear_evento(com_id=150, contenido=None)
         await self.panel.dar_bienvenida(otra_comunidad)
@@ -219,7 +232,7 @@ class PruebasPanel(unittest.IsolatedAsyncioTestCase):
         await self.panel.manejar_comando(event)
         event.message.content = "bienvenida probar"
         await self.panel.manejar_comando(event)
-        self.assertEqual(event.sub_client.mensajes[-1][1], f"{textos.PREVIA}\nHola Luna")
+        self.assertEqual(event.sub_client.mensajes[-1][1], f"{textos.PREVIA}\nHola {mencion('Luna')}")
         self.assertFalse(self.repositorio.obtener_bienvenida("302").activa)
 
     async def test_ver_ensena_estado_y_mensaje(self) -> None:
@@ -261,8 +274,12 @@ class PruebasPanel(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(
             sub_client.mensajes,
             [
-                ("chat-1", "¡Hola, Ana, Leo y Sol! (id-Ana, id-Leo, id-Sol)"),
-                ("chat-2", "¡Hola, Eva! (usuario-1)"),
+                (
+                    "chat-1",
+                    f"¡Hola, {mencion('Ana')}, {mencion('Leo')} y {mencion('Sol')}! "
+                    "(id-Ana, id-Leo, id-Sol)",
+                ),
+                ("chat-2", f"¡Hola, {mencion('Eva')}! (usuario-1)"),
             ],
         )
         # Pasada la espera, quien entra después recibe su propio mensaje.
@@ -270,7 +287,8 @@ class PruebasPanel(unittest.IsolatedAsyncioTestCase):
         event.sub_client = sub_client
         await self.panel.dar_bienvenida(event)
         await self.panel.esperar_bienvenidas()
-        self.assertEqual(sub_client.mensajes[-1], ("chat-1", "¡Hola, Bea! (usuario-1)"))
+        self.assertEqual(sub_client.mensajes[-1], ("chat-1", f"¡Hola, {mencion('Bea')}! (usuario-1)"))
+        self.assertEqual(sub_client.menciones[0], ["id-Ana", "id-Leo", "id-Sol"])
 
     async def test_si_se_apaga_durante_la_espera_no_se_envia(self) -> None:
         self.repositorio.guardar_bienvenida("302", Bienvenida(True, "Hola"))
@@ -284,7 +302,7 @@ class PruebasPanel(unittest.IsolatedAsyncioTestCase):
         self.repositorio.guardar_bienvenida("302", Bienvenida(True, "Hola"))
         event = crear_evento(contenido=None)
 
-        async def fallar(chat_id: str, contenido: str) -> None:
+        async def fallar(chat_id: str, contenido: str, mentionUserIds: object = None) -> None:
             raise exceptions.ConnectionFailed("sin conexión")
 
         event.sub_client.send_message = fallar
@@ -292,6 +310,83 @@ class PruebasPanel(unittest.IsolatedAsyncioTestCase):
         with self.assertLogs("zarpa_panel.panel", "WARNING") as registro:
             await self.panel.esperar_bienvenidas()
         self.assertIn("ConnectionFailed", registro.output[0])
+
+
+    def test_personalizar_menciona_solo_si_la_plantilla_lo_pide(self) -> None:
+        self.assertEqual(personalizar("Hola", [("Ana", "1")]).menciones, ())
+        muchos = [(f"n{numero}", str(numero)) for numero in range(MAX_NOMBRES + 2)]
+        respuesta = personalizar("{usuario}", muchos)
+        self.assertEqual(len(respuesta.menciones), MAX_NOMBRES)
+        self.assertTrue(respuesta.texto.endswith("y 2 más"))
+
+    async def test_bienvenida_propia_de_un_chat(self) -> None:
+        self.repositorio.guardar_bienvenida("302", Bienvenida(True, "Hola {usuario}"))
+        event = crear_evento(contenido="bienvenida aquí texto Hola a este chat, {usuario}")
+        await self.panel.manejar_comando(event)
+        self.assertEqual(event.sub_client.mensajes[-1][1], textos.CHAT_TEXTO_GUARDADO)
+        # Lo demás sigue siendo de la comunidad: estaba activa, sigue activa.
+        self.assertEqual(
+            self.repositorio.bienvenida_de_chat("302", "chat-1"),
+            Bienvenida(True, "Hola a este chat, {usuario}"),
+        )
+        self.assertEqual(
+            self.repositorio.bienvenida_de_chat("302", "chat-2"), Bienvenida(True, "Hola {usuario}")
+        )
+
+        event.message.content = "bienvenida aqui ver"
+        await self.panel.manejar_comando(event)
+        self.assertIn(textos.CHAT_TIENE_LA_SUYA, event.sub_client.mensajes[-1][1])
+        self.assertIn("Hola a este chat", event.sub_client.mensajes[-1][1])
+
+        event.message.content = "bienvenida aquí probar"
+        await self.panel.manejar_comando(event)
+        self.assertIn(f"Hola a este chat, {mencion('Luna')}", event.sub_client.mensajes[-1][1])
+        self.assertEqual(event.sub_client.menciones[-1], ["usuario-1"])
+
+        event.message.content = "bienvenida aquí apagar"
+        await self.panel.manejar_comando(event)
+        self.assertEqual(event.sub_client.mensajes[-1][1], textos.CHAT_APAGADA)
+        llegada = crear_evento(contenido=None, user_id="nuevo")
+        await self.panel.dar_bienvenida(llegada)
+        otro_chat = crear_evento(contenido=None, user_id="nuevo", chat_id="chat-2")
+        await self.panel.dar_bienvenida(otro_chat)
+        await self.panel.esperar_bienvenidas()
+        self.assertEqual(llegada.sub_client.mensajes, [])
+        self.assertEqual(len(otro_chat.sub_client.mensajes), 1)
+
+        event.message.content = "bienvenida aquí quitar"
+        await self.panel.manejar_comando(event)
+        self.assertEqual(event.sub_client.mensajes[-1][1], textos.CHAT_QUITADA)
+        self.assertIsNone(self.repositorio.obtener_bienvenida_chat("302", "chat-1"))
+
+        event.message.content = "bienvenida aquí"
+        await self.panel.manejar_comando(event)
+        self.assertIn(textos.CHAT_SIGUE_COMUNIDAD, event.sub_client.mensajes[-1][1])
+
+    async def test_un_chat_puede_activarla_aunque_la_comunidad_no(self) -> None:
+        event = crear_evento(contenido="bienvenida aquí activar")
+        await self.panel.manejar_comando(event)
+        self.assertEqual(event.sub_client.mensajes[-1][1], textos.CHAT_ACTIVADA)
+        self.assertEqual(
+            self.repositorio.obtener_bienvenida_chat("302", "chat-1"), BienvenidaChat(True, None)
+        )
+        self.assertTrue(self.repositorio.bienvenida_de_chat("302", "chat-1").activa)
+        self.assertFalse(self.repositorio.bienvenida_de_chat("302", "chat-2").activa)
+
+    async def test_comandos_del_chat_incompletos(self) -> None:
+        for contenido, esperado in (
+            ("bienvenida aquí texto", textos.TEXTO_VACIO),
+            ("bienvenida aquí borrar", textos.AYUDA),
+            (
+                "bienvenida aquí texto " + "a" * (MAX_PLANTILLA + 1),
+                textos.TEXTO_LARGO.format(maximo=MAX_PLANTILLA),
+            ),
+        ):
+            with self.subTest(contenido=contenido[:30]):
+                event = crear_evento(contenido=contenido)
+                await self.panel.manejar_comando(event)
+                self.assertEqual(event.sub_client.mensajes[-1][1], esperado)
+        self.assertIsNone(self.repositorio.obtener_bienvenida_chat("302", "chat-1"))
 
 
 if __name__ == "__main__":

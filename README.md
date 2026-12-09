@@ -44,10 +44,16 @@ Los comandos se usan en un chat grupal de la comunidad y solo los puede ejecutar
 | `!panel bienvenida apagar` | La desactiva sin borrar el texto. |
 | `!panel bienvenida texto <mensaje>` | Guarda el texto de bienvenida. |
 | `!panel bienvenida probar` | Envía una vista previa al chat actual. |
+| `!panel bienvenida aquí activar` / `apagar` | La enciende o apaga solo en este chat. |
+| `!panel bienvenida aquí texto <mensaje>` | Da a este chat su propio mensaje. |
+| `!panel bienvenida aquí ver` / `probar` | Lo que vale en este chat y su vista previa. |
+| `!panel bienvenida aquí quitar` | El chat vuelve a usar la de la comunidad. |
 | `!panel prueba perfil` | Lee el perfil del staff que ejecuta la prueba. |
 | `!panel prueba chat` | Lee el chat actual y su cantidad de miembros. |
 
-El texto acepta `{usuario}` y `{id_usuario}`. La vista previa no cambia el estado de activación.
+El texto acepta `{usuario}`, que menciona a quien entra (le llega el aviso, como al etiquetar
+desde la app), y `{id_usuario}`. La vista previa no cambia el estado de activación. Lo que un
+chat no cambie con `aquí` lo toma de la comunidad.
 El texto admite hasta 1000 caracteres. Si entran varias personas al mismo chat en pocos segundos,
 el panel las saluda en un solo mensaje (`{usuario}` pasa a ser «Ana, Leo y Sol»), para no llenar
 el chat durante una oleada de cuentas.
