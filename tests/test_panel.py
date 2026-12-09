@@ -71,7 +71,7 @@ class PruebasPanel(unittest.IsolatedAsyncioTestCase):
         await self.panel.manejar_comando(event)
         self.assertEqual(event.sub_client.perfiles_consultados, ["usuario-1"])
         self.assertEqual(event.sub_client.chats_consultados, [])
-        self.assertEqual(event.sub_client.mensajes[-1][1], "Prueba de perfil correcta: Luna.")
+        self.assertEqual(event.sub_client.mensajes[-1][1], "[C]Prueba de perfil correcta: Luna.")
 
         event.message.content = "prueba perfil otro-usuario"
         await self.panel.manejar_comando(event)
@@ -85,21 +85,21 @@ class PruebasPanel(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(event.sub_client.perfiles_consultados, [])
         self.assertEqual(
             event.sub_client.mensajes[-1][1],
-            "Prueba del chat correcta: Chat de pruebas (8 miembros).",
+            "[C]Prueba del chat correcta: Chat de pruebas (8 miembros).",
         )
 
     async def test_pruebas_muestran_respaldo_si_la_api_no_devuelve_datos(self) -> None:
         event = crear_evento(contenido="prueba perfil")
         event.sub_client.perfil = SimpleNamespace(nickname=None)
         await self.panel.manejar_comando(event)
-        self.assertEqual(event.sub_client.mensajes[-1][1], "Prueba de perfil correcta: sin nombre.")
+        self.assertEqual(event.sub_client.mensajes[-1][1], "[C]Prueba de perfil correcta: sin nombre.")
 
         event.message.content = "prueba chat"
         event.sub_client.chat = SimpleNamespace(title=None, membersCount=None)
         await self.panel.manejar_comando(event)
         self.assertEqual(
             event.sub_client.mensajes[-1][1],
-            "Prueba del chat correcta: sin título (cantidad de miembros desconocida).",
+            "[C]Prueba del chat correcta: sin título (cantidad de miembros desconocida).",
         )
 
     async def test_pruebas_desconocidas_o_incompletas_muestran_ayuda(self) -> None:
@@ -124,7 +124,7 @@ class PruebasPanel(unittest.IsolatedAsyncioTestCase):
         await self.panel.manejar_comando(event)
         self.assertEqual(
             event.sub_client.mensajes[-1][1],
-            "Falló la prueba de perfil: ConnectionFailed.",
+            "[CI]Falló la prueba de perfil: ConnectionFailed.",
         )
 
     def test_configuracion_por_comunidad_persiste(self) -> None:
